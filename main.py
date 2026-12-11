@@ -1,6 +1,7 @@
 import json
 import logging
 import os
+import sys
 
 from jm_punch import JmPuncher
 from pica_punch import PicaPuncher
@@ -88,12 +89,34 @@ if __name__ == "__main__":
     )
     accounts = load_accounts()
 
+    if not accounts:
+        logging.error("没有解析出任何账号，签到中止")
+        sys.exit(1)
+
+    results = []
     for index, (kind, username, password) in enumerate(accounts, 1):
         logging.info("===== 第 %d 个账号 (%s) =====", index, kind)
 
         if kind in ("bika", "pica", "both"):
-            PicaPuncher(username, password, proxy).run()
+            ok = PicaPuncher(username, password, proxy).run()
         elif kind in ("jinman", "jm"):
-            JmPuncher(username, password, proxy).run()
+            ok = JmPuncher(username, password, proxy).run()
         else:
             logging.warning("未知账号类型 %s，已跳过", kind)
+            ok = False
+        results.append((index, kind, ok))
+
+    # 汇总：任何账号失败都以非零退出码结束，让 GitHub Actions 变红报警
+    failed = [(i, k) for i, k, ok in results if not ok]
+    logging.info(
+        "===== 签到汇总：成功 %d / 总数 %d =====",
+        len(results) - len(failed),
+        len(results),
+    )
+    if failed:
+        logging.error(
+            "以下账号签到失败: %s",
+            ", ".join(f"第{i}个({k})" for i, k in failed),
+        )
+        sys.exit(1)
+    logging.info("全部账号签到成功")

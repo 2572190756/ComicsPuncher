@@ -45,6 +45,7 @@ class PicaPuncher:
         return headers
 
     def run(self):
+        """返回 True 表示签到成功，False 表示失败。"""
         try:
             login_path = "auth/sign-in"
             res = requests.post(
@@ -57,7 +58,7 @@ class PicaPuncher:
             login_data = res.json()
             if res.status_code != 200 or login_data.get("message") != "success":
                 logging.error("哔咔登录失败: %s", login_data)
-                return
+                return False
             token = login_data["data"]["token"]
             logging.info("哔咔登录成功")
 
@@ -74,7 +75,10 @@ class PicaPuncher:
                     "哔咔签到成功！结果: %s",
                     punch_data["data"]["res"]["status"],
                 )
+                return True
             else:
                 logging.warning("哔咔签到反馈: %s", punch_data.get("message"))
+                return False
         except Exception as e:
             logging.error("哔咔运行异常: %s", e)
+            return False
