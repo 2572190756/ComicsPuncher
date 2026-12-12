@@ -2,7 +2,10 @@ name: Comic Punch
 
 on:
   schedule:
-    - cron: '0 0 * * *'
+    # GitHub 免费 runner 定时经常延迟或丢失，一天多次触发互为备份。
+    # 签到接口幂等，重复签到返回"今日已签"，脚本视为成功，无副作用。
+    # UTC 0/6/12/18 = 北京 8/14/20/2 点
+    - cron: '0 0,6,12,18 * * *'
   workflow_dispatch:
 
 jobs:
